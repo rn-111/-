@@ -1,1 +1,133 @@
-実習①
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Weapon Level Up Shooter</title>
+    <style>
+        body { margin: 0; background: #000; overflow: hidden; color: white; font-family: sans-serif; text-align: center; }
+        canvas { display: block; background: #111; margin: 20px auto; border: 2px solid #555; cursor: crosshair; }
+        .info { font-size: 18px; margin-top: 10px; }
+        #status { color: #0f0; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="info">
+        SCORE: <span id="score">0</span> | 
+        WEAPON LV: <span id="lv">1</span> | 
+        <span id="status">敵を倒してレベルアップ！</span>
+    </div>
+    <canvas id="gameCanvas" width="600" height="400"></canvas>
+    <p>操作：マウス移動で自機操作 / クリックで射撃</p>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const scoreEl = document.getElementById("score");
+const lvEl = document.getElementById("lv");
+const statusEl = document.getElementById("status");
+
+let score = 0;
+let weaponLevel = 1;
+let player = { x: 300, y: 350, w: 30, h: 30 };
+let bullets = [];
+let enemies = [];
+
+// 射撃設定
+function shoot() {
+    const bSpeed = 7;
+    if (weaponLevel === 1) {
+        bullets.push({ x: player.x + 12, y: player.y, w: 6, h: 10, color: "#fff" });
+    } else if (weaponLevel === 2) {
+        // 2連射
+        bullets.push({ x: player.x + 5, y: player.y, w: 6, h: 10, color: "#0ff" });
+        bullets.push({ x: player.x + 20, y: player.y, w: 6, h: 10, color: "#0ff" });
+    } else if (weaponLevel >= 3) {
+        // 3方向射撃
+        bullets.push({ x: player.x + 12, y: player.y, w: 6, h: 15, vx: 0, color: "#f0f" });
+        bullets.push({ x: player.x + 12, y: player.y, w: 6, h: 15, vx: -2, color: "#f0f" });
+        bullets.push({ x: player.x + 12, y: player.y, w: 6, h: 15, vx: 2, color: "#f0f" });
+    }
+}
+
+// 入力イベント
+canvas.addEventListener("mousemove", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    player.x = e.clientX - rect.left - player.w / 2;
+});
+canvas.addEventListener("mousedown", shoot);
+
+// 敵生成
+function spawnEnemy() {
+    if (Math.random() < 0.05) {
+        enemies.push({ x: Math.random() * (canvas.width - 30), y: -30, w: 30, h: 30, speed: 2 + Math.random() * 2 });
+    }
+}
+
+function update() {
+    // 弾の移動
+    bullets.forEach((b, i) => {
+        b.y -= 7;
+        if (b.vx) b.x += b.vx;
+        if (b.y < 0) bullets.splice(i, 1);
+    });
+
+    // 敵の移動
+    enemies.forEach((e, i) => {
+        e.y += e.speed;
+        if (e.y > canvas.height) enemies.splice(i, 1);
+
+        // 当たり判定
+        bullets.forEach((b, bi) => {
+            if (b.x < e.x + e.w && b.x + b.w > e.x && b.y < e.y + e.h && b.y + b.h > e.y) {
+                enemies.splice(i, 1);
+                bullets.splice(bi, 1);
+                score += 10;
+                checkLevelUp();
+            }
+        });
+    });
+
+    spawnEnemy();
+}
+
+function checkLevelUp() {
+    scoreEl.innerText = score;
+    let oldLv = weaponLevel;
+    
+    if (score >= 300) weaponLevel = 3;
+    else if (score >= 100) weaponLevel = 2;
+
+    if (weaponLevel > oldLv) {
+        lvEl.innerText = weaponLevel;
+        statusEl.innerText = "WEAPON UPGRADED!!";
+        statusEl.style.color = "#ff0";
+        setTimeout(() => { statusEl.innerText = "戦い続けろ！"; statusEl.style.color = "#0f0"; }, 2000);
+    }
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 自機
+    ctx.fillStyle = "#00f";
+    ctx.fillRect(player.x, player.y, player.w, player.h);
+
+    // 弾
+    bullets.forEach(b => {
+        ctx.fillStyle = b.color;
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+    });
+
+    // 敵
+    ctx.fillStyle = "#f00";
+    enemies.forEach(e => ctx.fillRect(e.x, e.y, e.w, e.h));
+
+    update();
+    requestAnimationFrame(draw);
+}
+
+draw();
+</script>
+</body>
+</html>
+
